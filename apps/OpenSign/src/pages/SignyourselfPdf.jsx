@@ -27,6 +27,7 @@ import {
   fetchImageBase64,
   changeImageWH,
   handleSendOTP,
+  getEmailVerificationError,
   getContainerScale,
   getDefaultSignature,
   onClickZoomIn,
@@ -64,7 +65,6 @@ import {
   setSaveSignCheckbox,
   setMyInitial,
   setDefaultSignImg,
-  setIsShowModal,
   resetWidgetState,
   setTypedSignFont,
   setMyStamp
@@ -525,9 +525,12 @@ function SignYourSelf() {
   const handleResend = async (e) => {
     e.preventDefault();
     setOtpLoader(true);
-    await handleSendOTP(Parse.User.current().getEmail());
+    const sent = await handleSendOTP(Parse.User.current().getEmail());
     setOtpLoader(false);
-    alert(t("otp-sent-alert"));
+    if (sent) {
+      setOtp("");
+      alert(t("otp-sent-alert"));
+    }
   };
   //`handleVerifyEmail` function is used to verify email with otp
   const handleVerifyEmail = async (e) => {
@@ -549,15 +552,19 @@ function SignYourSelf() {
       setIsVerifyModal(false);
       // handleRecipientSign();
     } catch (error) {
-      alert(error.message);
+      alert(getEmailVerificationError(error, Parse.User.current()?.getEmail()));
     } finally {
       setOtpLoader(false);
     }
   };
   //`handleVerifyBtn` function is used to send otp on user mail
   const handleVerifyBtn = async () => {
-    setIsVerifyModal(true);
-    await handleSendOTP(Parse.User.current().getEmail());
+    setOtpLoader(true);
+    if (await handleSendOTP(Parse.User.current().getEmail())) {
+      setOtp("");
+      setIsVerifyModal(true);
+    }
+    setOtpLoader(false);
   };
   const handleEmailNotVerified = () => {
     setIsEmail(false);
@@ -1249,6 +1256,11 @@ function SignYourSelf() {
 
   const handleDeclineMssg = () => {
     const user = pdfDetails[0]?.DeclineBy?.email;
+    const decliner = pdfDetails[0]?.Signers?.find(
+      (signer) =>
+        signer?.Email?.toLowerCase() === user?.toLowerCase()
+    );
+    const signerName = pdfDetails[0]?.DeclineBy?.Name || decliner?.Name;
     const reason = pdfDetails[0]?.DeclineReason;
     return (
       <div>
@@ -1256,6 +1268,11 @@ function SignYourSelf() {
         {user && (
           <div className="mt-2">
             <span className="font-medium">{t("decline-by")}</span> : {user}
+          </div>
+        )}
+        {signerName && (
+          <div className="mt-2">
+            <span className="font-medium">{t("name")}</span> : {signerName}
           </div>
         )}
         {reason && (
@@ -1372,6 +1389,7 @@ function SignYourSelf() {
             )}
             {!isEmailVerified && (
               <VerifyEmail
+                email={Parse.User.current()?.getEmail()}
                 isVerifyModal={isVerifyModal}
                 setIsVerifyModal={setIsVerifyModal}
                 handleVerifyEmail={handleVerifyEmail}
@@ -1591,6 +1609,7 @@ function SignYourSelf() {
                     handleMouseLeave={handleMouseLeave}
                     xyPosition={xyPosition}
                     isSignYourself={true}
+                    portalIPhoneDock={allPages > 1}
                     addPositionOfSignature={addPositionOfSignature}
                     isMailSend={false}
                     setIsTour={setSignTour}

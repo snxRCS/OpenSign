@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect
+} from "react";
 import { PDFDocument } from "pdf-lib";
 import "../styles/signature.css";
 import Parse from "parse";
@@ -63,7 +64,6 @@ import HandleError from "../primitives/HandleError";
 import LoaderWithMsg from "../primitives/LoaderWithMsg";
 import DownloadPdfZip from "../primitives/DownloadPdfZip";
 import Loader from "../primitives/Loader";
-import { isCreditQuotaError } from "../utils/creditErrors";
 import PdfDeclineModal from "../primitives/PdfDeclineModal";
 import { serverUrl_fn } from "../constant/appinfo";
 import { DEFAULT_COMPLETION_DAYS } from "../constant/runtimeConfig";
@@ -201,6 +201,7 @@ function PdfRequestFiles(
   let getDocumentId =
     getDocId ||
     documentId;
+
   useEffect(() => {
     dispatch(resetWidgetState([]));
     if (getDocumentId) {
@@ -1505,6 +1506,14 @@ function PdfRequestFiles(
   };
   const handleDeclineMssg = () => {
     const user = pdfDetails[0]?.DeclineBy?.email || isDecline?.email;
+    const decliner = pdfDetails[0]?.Signers?.find(
+      (signer) => signer?.Email?.toLowerCase() === user?.toLowerCase()
+    );
+    const signerName =
+      pdfDetails[0]?.DeclineBy?.Name ||
+      decliner?.Name ||
+      isDecline?.Name ||
+      isDecline?.name;
     const reason = pdfDetails[0]?.DeclineReason || isDecline?.reason;
     return (
       <div>
@@ -1513,6 +1522,11 @@ function PdfRequestFiles(
           {" "}
           <span className="font-medium">{t("decline-by")}</span> : {user}
         </div>
+        {signerName && (
+          <div className="mt-2">
+            <span className="font-medium">{t("name")}</span> : {signerName}
+          </div>
+        )}
         <div className="mt-2">
           {" "}
           <span className="font-medium">{t("reason")}</span> : {reason}{" "}

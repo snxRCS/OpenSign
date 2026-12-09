@@ -5,6 +5,8 @@ import { saveAs } from "file-saver";
 import i18n from "../../i18n";
 import { persistBrandPresentation } from "../brandPresentation";
 import { buildDownloadFilename } from "../../utils/fileUtils";
+import { getErrorMessage } from "../../utils/creditErrors";
+import { recordOtpLockout } from "../../hook/useOtpLockout";
 import { appName } from "./coreConstants.js";
 
 export const getAppLogo = async () => {
@@ -129,6 +131,14 @@ export const convertPdfArrayBuffer = async (url) => {
   }
 };
 
+export const getEmailVerificationError = (error, email) => {
+  const otpError = error.response?.data || error;
+  if (recordOtpLockout(email, otpError)) return i18n.t("otp-locked");
+  return otpError.code === 1010
+    ? i18n.t("otp-expired")
+    : getErrorMessage(error) || i18n.t("something-went-wrong-mssg");
+};
+
 export const handleSendOTP = async (email, { throwOnError = false } = {}) => {
   try {
     let url = `${localStorage.getItem("baseUrl")}functions/SendOTPMailV1`;
@@ -143,9 +153,11 @@ export const handleSendOTP = async (email, { throwOnError = false } = {}) => {
     if (response.data?.result !== "Otp send") {
       throw new Error(i18n.t("something-went-wrong-mssg"));
     }
+    return true;
   } catch (error) {
     if (throwOnError) throw error;
-    alert(error.message);
+    alert(getEmailVerificationError(error, email));
+    return false;
   }
 };
 

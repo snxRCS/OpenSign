@@ -1,9 +1,4 @@
-import axios from 'axios';
-import { cloudServerUrl, serverAppId } from '../../Utils.js';
 import { logger } from '../../utils/logger.js';
-const serverUrl = cloudServerUrl; //process.env.SERVER_URL;
-const APPID = serverAppId;
-const masterKEY = process.env.MASTER_KEY;
 async function addTeamAndOrg(extUser) {
   try {
     const extUserCls = new Parse.Query('contracts_Users');
@@ -60,46 +55,48 @@ async function addTeamAndOrg(extUser) {
   }
 }
 
-async function saveUser(userDetails) {
+async function saveUser(userDetails, requestUser) {
+  const email = userDetails.email?.toLowerCase()?.replace(/\s/g, '');
   const userQuery = new Parse.Query(Parse.User);
-  userQuery.equalTo('username', userDetails.email?.toLowerCase()?.replace(/\s/g, ''));
+  userQuery.equalTo('username', email);
   const userRes = await userQuery.first({ useMasterKey: true });
 
   if (userRes) {
-    const url = `${serverUrl}/loginAs`;
-    const axiosRes = await axios({
-      method: 'POST',
-      url: url,
-      headers: {
-        'Content-Type': 'application/json;charset=utf-8',
-        'X-Parse-Application-Id': APPID,
-        'X-Parse-Master-Key': masterKEY,
-      },
-      params: {
-        userId: userRes.id,
-      },
-    });
-    const login = await axiosRes.data;
-    // logger.info("login ", login);
-    return { id: login.objectId, sessionToken: login.sessionToken };
-  } else {
-    const user = new Parse.User();
-    user.set('username', userDetails.email?.toLowerCase()?.replace(/\s/g, ''));
-    user.set('password', userDetails.password);
-    user.set('email', userDetails.email?.toLowerCase()?.replace(/\s/g, ''));
-    if (userDetails?.phone) {
-      user.set('phone', userDetails.phone);
+    // The setup page creates the Parse user before requesting the admin profile.
+    if (requestUser?.id !== userRes.id) {
+      throw new Parse.Error(
+        Parse.Error.DUPLICATE_VALUE,
+        'An account already exists for this email.'
+      );
     }
-    user.set('name', userDetails.name);
-
-    const res = await user.signUp();
-    // logger.info("res ", res);
-    return { id: res.id, sessionToken: res.getSessionToken() };
+    return { id: requestUser.id, sessionToken: requestUser.getSessionToken() };
   }
+
+  const user = new Parse.User();
+  user.set('username', email);
+  user.set('password', userDetails.password);
+  user.set('email', email);
+  if (userDetails?.phone) {
+    user.set('phone', userDetails.phone);
+  }
+  user.set('name', userDetails.name);
+
+  const res = await user.signUp();
+  return { id: res.id, sessionToken: res.getSessionToken() };
 }
 export default async function AddAdmin(request) {
   const userDetails = request.params.userDetails;
-  const user = await saveUser(userDetails);
+  // This endpoint is only for creating the first administrator on a new deployment.
+  const adminQuery = new Parse.Query('contracts_Users');
+  adminQuery.equalTo('UserRole', 'contracts_Admin');
+  adminQuery.notEqualTo('IsDisabled', true);
+  if (await adminQuery.first({ useMasterKey: true })) {
+    throw new Parse.Error(
+      Parse.Error.OPERATION_FORBIDDEN,
+      'Admin setup has already been completed.'
+    );
+  }
+  const user = await saveUser(userDetails, request.user);
 
   try {
     const extQuery = new Parse.Query('contracts_Users');
@@ -153,7 +150,7 @@ export default async function AddAdmin(request) {
         className: '_User',
         objectId: user.id,
       });
-      newObj.set('UserRole', userDetails.role);
+      newObj.set('UserRole', 'contracts_Admin');
       newObj.set('Email', userDetails.email?.toLowerCase()?.replace(/\s/g, ''));
       newObj.set('Name', userDetails.name);
       if (userDetails?.phone) {
@@ -181,7 +178,7 @@ export default async function AddAdmin(request) {
         Phone: userDetails?.phone ? userDetails.phone : '',
         TenantId: { objectId: tenantRes.id },
         UserId: { objectId: user.id },
-        UserRole: userDetails.role,
+        UserRole: 'contracts_Admin',
         Company: userDetails.company,
         JobTitle: userDetails.jobTitle,
       };

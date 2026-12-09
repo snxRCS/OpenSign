@@ -6,6 +6,7 @@ import { fileasbytes } from "./coreConstants.js";
 import { isBase64, isEmptyValue } from "./imageHandling.js";
 import { convertBase64ToImg } from "./signatureSave.js";
 import { drawWidgetPosition } from "./pdfWidgetDrawing";
+import { _removeWidgetAnnotations } from "./widgetResponses.js";
 
 export const embedWidgetsToDoc = async (
   widgets,
@@ -126,6 +127,10 @@ export const embedWidgetsToDoc = async (
     form?.flatten();
   }
   if (!hasError) {
+    if (widgets.length === 0) {
+      pdfDoc.getForm().flatten();
+    }
+    _removeWidgetAnnotations(pdfDoc);
     const pdfBytes = await pdfDoc.saveAsBase64({ useObjectStreams: false });
     return pdfBytes;
   } else {

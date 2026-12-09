@@ -11,7 +11,7 @@ export { onSaveSign, clearResponse, convertBase64ToImg, handleCopySignUrl, calcu
 export { onSaveImage, onImageSelect, compressedFileSize, fetchImageBase64, changeImageWH, isBase64, isEmptyValue } from "./utils/imageHandling.js";
 export { embedWidgetsToDoc } from "./utils/widgetEmbedding.js";
 export { urlValidator, placeholderWidth, placeholderHeight, contactBook, contractDocument, addDefaultSignatureImg, getMonth, handleCopyNextToWidget, getFileName } from "./utils/placeholderTools.js";
-export { getAppLogo, getTenantDetails, replaceMailVaribles, copytoData, convertPdfArrayBuffer, handleSendOTP, fetchUrl, getSignedUrl, fetchBase64, handleDownloadPdf, fileNameWithUnderscore } from "./utils/tenantDownloads.js";
+export { getAppLogo, getTenantDetails, replaceMailVaribles, copytoData, convertPdfArrayBuffer, getEmailVerificationError, handleSendOTP, fetchUrl, getSignedUrl, fetchBase64, handleDownloadPdf, fileNameWithUnderscore } from "./utils/tenantDownloads.js";
 export { handleToPrint, handleDownloadCertificate, escapeRegExp, findContact } from "./utils/printCertificates.js";
 export { getContainerScale, getDefaultSignature, rotatePdfPage, base64ToArrayBuffer, removeBase64Prefix, convertBase64ToFile, isCustomFileAdapter, pendingButtonZoomScrollRef, onClickZoomIn, onClickZoomOut, handleRemoveWidgets, handleRotateWarning } from "./utils/pdfPageView.js";
 export { generateTitleFromFilename, signatureTypes, handleSignatureType, formatDateToDdMmmYyyy, deletePdfPage, reorderPdfPages, generatePdfName, formatTimeInTimezone, handleHeighlightWidget } from "./utils/pdfPageEdit.js";
